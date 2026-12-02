@@ -1,4 +1,40 @@
-import {NextResponse} from "next/server";
-import {createClient} from "@/lib/supabase/server";
-export async function GET(){const supabase=await createClient();if(!supabase)return NextResponse.json({error:"Database not configured."},{status:503});const {data:{user}}=await supabase.auth.getUser();if(!user)return NextResponse.json({error:"Sign in required."},{status:401});const {data,error}=await supabase.from("projects").select("*").order("created_at",{ascending:false});if(error)return NextResponse.json({error:error.message},{status:500});return NextResponse.json({projects:data});}
-export async function POST(req:Request){try{const {name,description=""}=await req.json();if(typeof name!=="string"||!name.trim())return NextResponse.json({error:"Project name is required."},{status:400});const supabase=await createClient();if(!supabase)return NextResponse.json({error:"Database not configured."},{status:503});const {data:{user}}=await supabase.auth.getUser();if(!user)return NextResponse.json({error:"Sign in required."},{status:401});let {data:workspace}=await supabase.from("workspaces").select("id").eq("owner_id",user.id).limit(1).maybeSingle();if(!workspace){const created=await supabase.from("workspaces").insert({owner_id:user.id,name:"J-ROC Workspace"}).select("id").single();if(created.error)return NextResponse.json({error:created.error.message},{status:500});workspace=created.data;}const {data,error}=await supabase.from("projects").insert({workspace_id:workspace.id,name:name.trim(),description}).select("*").single();if(error)return NextResponse.json({error:error.message},{status:500});return NextResponse.json({project:data},{status:201});}catch{return NextResponse.json({error:"Invalid request."},{status:400});}}
+import { NextResponse } from "next/server";
+import { getCloudflareContext } from "@opennextjs/cloudflare";
+
+export const dynamic = "force-dynamic";
+
+function identity(req: Request) {
+  // Cloudflare Access injects this header after authenticating the visitor at the edge.
+  return req.headers.get("cf-access-authenticated-user-email");
+}
+
+export async function GET(req: Request) {
+  const email = identity(req);
+  if (!email) return NextResponse.json({ error: "Cloudflare Access authentication required." }, { status: 401 });
+  try {
+    const { env } = await getCloudflareContext({ async: true });
+    const { results } = await env.DB.prepare(
+      "SELECT id, name, description, status, created_at, updated_at FROM projects WHERE owner_email = ? ORDER BY created_at DESC"
+    ).bind(email.toLowerCase()).all();
+    return NextResponse.json({ projects: results });
+  } catch {
+    return NextResponse.json({ error: "D1 is not configured. Apply the Cloudflare D1 migrations." }, { status: 503 });
+  }
+}
+
+export async function POST(req: Request) {
+  const email = identity(req);
+  if (!email) return NextResponse.json({ error: "Cloudflare Access authentication required." }, { status: 401 });
+  try {
+    const body = await req.json() as { name?: string; description?: string };
+    if (!body.name?.trim()) return NextResponse.json({ error: "Project name is required." }, { status: 400 });
+    const { env } = await getCloudflareContext({ async: true });
+    const id = crypto.randomUUID();
+    await env.DB.prepare(
+      "INSERT INTO projects (id, owner_email, name, description, status, created_at, updated_at) VALUES (?, ?, ?, ?, 'active', unixepoch(), unixepoch())"
+    ).bind(id, email.toLowerCase(), body.name.trim().slice(0, 120), (body.description || "").slice(0, 2000)).run();
+    return NextResponse.json({ project: { id, name: body.name.trim(), description: body.description || "", status: "active" } }, { status: 201 });
+  } catch {
+    return NextResponse.json({ error: "D1 is not configured or the request could not be saved." }, { status: 503 });
+  }
+}
