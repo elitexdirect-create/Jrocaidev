@@ -1,0 +1,2 @@
+import { NextResponse } from "next/server";
+export async function GET(){return NextResponse.json({app:"J-ROC AI Command Center",status:"online",supabaseConfigured:!!(process.env.NEXT_PUBLIC_SUPABASE_URL&&process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY),aiConfigured:!!process.env.OPENROUTER_API_KEY,version:"1.0.0"});}
