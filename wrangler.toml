@@ -1,0 +1,23 @@
+name = "jroc-ai-command-center"
+main = ".open-next/worker.js"
+compatibility_date = "2025-04-01"
+compatibility_flags = ["nodejs_compat"]
+workers_dev = true
+
+[assets]
+directory = ".open-next/assets"
+binding = "ASSETS"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "jroc-os-db"
+database_id = "REPLACE_WITH_YOUR_D1_DATABASE_ID"
+migrations_dir = "migrations"
+
+[[r2_buckets]]
+binding = "ASSETS_BUCKET"
+bucket_name = "jroc-os-assets"
+
+[vars]
+OPENROUTER_MODEL = "openai/gpt-4o-mini"
+NEXT_PUBLIC_APP_URL = "https://jrocai.online"
