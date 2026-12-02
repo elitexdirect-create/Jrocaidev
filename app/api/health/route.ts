@@ -9,7 +9,7 @@ export async function GET() {
   try {
     const { env } = await getCloudflareContext({ async: true });
     d1 = Boolean(env.DB);
-    r2 = Boolean(env.ASSETS);
+    r2 = Boolean(env.ASSETS_BUCKET);
   } catch {
     // Local Next.js development has no Cloudflare bindings.
   }
