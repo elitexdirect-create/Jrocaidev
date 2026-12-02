@@ -1,4 +1,9 @@
 "use client";
-import {useState} from "react";
-import {useRouter} from "next/navigation";
-export default function Login(){const [email,setEmail]=useState("");const [password,setPassword]=useState("");const [message,setMessage]=useState("");const [busy,setBusy]=useState(false);const router=useRouter();async function submit(e:React.FormEvent){e.preventDefault();setBusy(true);setMessage("");try{const r=await fetch("/api/auth/login",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email,password})});const j=await r.json();if(!r.ok)throw new Error(j.error);router.push("/");router.refresh();}catch(e){setMessage(e instanceof Error?e.message:"Sign in failed.");}finally{setBusy(false);}}return <main className="loginpage"><form className="loginbox" onSubmit={submit}><div className="brandmark">J</div><p className="eyebrow">J-ROC AI · SECURE ACCESS</p><h1>Welcome back.</h1><p className="loginhint">Sign in to your command center workspace.</p><label>Email address</label><input type="email" required value={email} onChange={e=>setEmail(e.target.value)} placeholder="you@company.com"/><label>Password</label><input type="password" required value={password} onChange={e=>setPassword(e.target.value)} placeholder="Your password"/><button className="primary" disabled={busy}>{busy?"Signing in...":"Sign in"}</button>{message&&<p className="loginerror">{message}</p>}<small>Authentication requires a configured Supabase project.</small></form></main>}
+import { useEffect } from "react";
+import { useRouter } from "next/navigation";
+
+export default function Login() {
+  const router = useRouter();
+  useEffect(() => { router.replace("/"); }, [router]);
+  return <main className="loginpage"><section className="loginbox"><div className="brandmark">J</div><p className="eyebrow">J-ROC AI · SECURE ACCESS</p><h1>Cloudflare Access</h1><p className="loginhint">Sign-in is handled securely by Cloudflare Access. If you are not redirected, open the protected J-ROC workspace URL and complete its email verification.</p></section></main>;
+}
