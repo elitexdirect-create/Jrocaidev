@@ -1,3 +1,4 @@
-import {NextResponse} from "next/server";
-import {createClient} from "@/lib/supabase/server";
-export async function POST(){const supabase=await createClient();if(supabase)await supabase.auth.signOut();return NextResponse.json({ok:true});}
+import { NextResponse } from "next/server";
+export async function POST() {
+  return NextResponse.json({ error: "Sign out through the Cloudflare Access session." }, { status: 410 });
+}
