@@ -24,7 +24,7 @@ export async function POST(req: Request) {
       if (!project) return NextResponse.json({ error: "Project not found in this workspace." }, { status: 404 });
     }
     const id = crypto.randomUUID(), description = (body.description || "").slice(0,2000);
-    const priority = ["low","medium","high","urgent"].includes(body.priority || "") ? body.priority : "medium";
+    const priority: "low" | "medium" | "high" | "urgent" = ["low","medium","high","urgent"].includes(body.priority || "") ? body.priority as "low" | "medium" | "high" | "urgent" : "medium";
     await env.DB.prepare("INSERT INTO tasks (id, owner_email, project_id, title, description, status, priority, created_at, updated_at) VALUES (?, ?, ?, ?, ?, 'todo', ?, unixepoch(), unixepoch())").bind(id, email, body.project_id || null, title.slice(0,200), description, priority).run();
     return NextResponse.json({ task: { id, title: title.slice(0,200), status: "todo", priority } }, { status: 201 });
   } catch { return NextResponse.json({ error: "Task could not be saved. Verify the D1 binding and migration." }, { status: 503 }); }
