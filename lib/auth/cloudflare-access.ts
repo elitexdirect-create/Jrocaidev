@@ -5,7 +5,8 @@ type AccessConfig = {
   CF_ACCESS_AUD?: string;
 };
 
-export async function getAccessIdentity(request: Request, config: AccessConfig): Promise<string | null> {
+export async function getAccessIdentity(request: Request, runtimeEnv: unknown): Promise<string | null> {
+  const config = runtimeEnv as AccessConfig;
   const rawDomain = config.CF_ACCESS_TEAM_DOMAIN?.replace(/\/$/, "");
   const audience = config.CF_ACCESS_AUD;
   const token = request.headers.get("cf-access-jwt-assertion");
